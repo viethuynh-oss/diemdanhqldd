@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Điểm danh Hoạt động Sinh viên - Khoa QLĐĐ & BĐS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    // Cầu nối gọi Google Apps Script API dạng JSON khi chạy trên Netlify
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbygEGsgcQ6eJJc66WCteHZp_di9lImyrNM6O7vs1CjYALmcvgeb3B6Q6meMHalhDZ8/exec';
+
+    function createGasRunner(successHandler, failureHandler) {
+      return new Proxy({}, {
+        get(_, prop) {
+          if (prop === 'withSuccessHandler') return (fn) => createGasRunner(fn, failureHandler);
+          if (prop === 'withFailureHandler') return (fn) => createGasRunner(successHandler, fn);
+          return (...args) => {
+            const url = `${GAS_API_URL}?action=${encodeURIComponent(prop)}&args=${encodeURIComponent(JSON.stringify(args))}`;
+            fetch(url, { method: 'GET', redirect: 'follow' })
+              .then(res => res.json())
+              .then(data => {
+                if (typeof successHandler === 'function') successHandler(data);
+              })
+              .catch(err => {
+                console.error('Lỗi gọi GAS API:', prop, err);
+                if (typeof failureHandler === 'function') failureHandler(err);
+              });
+          };
+        }
+      });
+    }
+
+    window.google = window.google || {};
+    window.google.script = window.google.script || {};
+    window.google.script.run = createGasRunner(null, null);
+  </script>
+  <style>
+    body { 
+      background-color: #f0f4f8; 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .header-bar {
+      background: linear-gradient(135deg, #0f5132, #198754);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-title { font-weight: 700; font-size: 15px; margin: 0; }
+    .header-sub { font-size: 11px; opacity: 0.9; }
+    
+    .btn-lock-top {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 50px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-lock-top:hover { background: #fff; color: #0f5132; transform: scale(1.03); }
+
+    .btn-refresh-top {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 6px 15px;
+      border-radius: 50px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-refresh-top:hover {
+      background: #ffffff;
+      color: #0f5132;
+      transform: scale(1.03);
+    }
+    
+    .org-branding {
+      text-align: center;
+      padding: 18px 12px 6px 12px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    .logo-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: nowrap;
+    }
+    .logo-row img {
+      height: 54px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+      transition: transform 0.2s;
+    }
+    .logo-row img:hover {
+      transform: scale(1.06);
+    }
+    .org-line-1 {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #1e293b;
+      letter-spacing: 0.2px;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .org-line-2 {
+      font-weight: 800;
+      font-size: 13.5px;
+      color: #0f5132;
+      letter-spacing: 0.3px;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .checkin-container {
+      max-width: 480px;
+      width: 100%;
+      margin: 14px auto 24px auto;
+      padding: 0 16px;
+      flex: 1;
+    }
+    .checkin-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .fixed-event-box {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 1px solid #6ee7b7;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .event-badge {
+      background: #059669;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .event-name-fixed {
+      font-weight: 800;
+      font-size: 16px;
+      color: #064e3b;
+      margin: 0;
+      line-height: 1.35;
+    }
+    .event-radius-tag {
+      font-size: 12px;
+      color: #047857;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .step-label {
+      font-weight: 700;
+      font-size: 13px;
+      color: #1e293b;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .btn-action { padding: 13px; font-size: 15px; border-radius: 12px; }
+    
+    .zalo-support-box {
+      margin-top: 18px;
+      padding: 11px 14px;
+      background-color: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #334155;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .zalo-link {
+      color: #0068ff;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .zalo-link:hover {
+      text-decoration: underline;
+    }
+
+    .footer-note { text-align: center; font-size: 12px; color: #64748b; padding: 12px 16px 20px 16px; }
+    .swal2-popup { border-radius: 18px !important; font-family: 'Segoe UI', sans-serif !important; }
+
+    @media (max-width: 480px) {
+      .header-bar { flex-wrap: wrap; padding: 10px 12px; }
+      .header-title { font-size: 13.5px; line-height: 1.3; }
+      .logo-row { gap: 8px; }
+      .logo-row img { height: 48px; }
+      .org-line-1 { font-size: 11.5px; }
+      .org-line-2 { font-size: 12.5px; }
+      .checkin-container {
+        max-width: 100%;
+        padding: 0 8px;
+        margin: 10px auto 18px auto;
+      }
+      .checkin-card {
+        padding: 18px 14px;
+        border-radius: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header-bar">
+    <div class="d-flex align-items-center gap-2">
+      <div class="bg-white text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; flex-shrink: 0;">
+        <i class="fas fa-map-marker-alt fs-5"></i> 
+      </div>
+      <div>
+        <div class="header-title">HỆ THỐNG ĐIỂM DANH SINH VIÊN KẾT HỢP WEBAUTHN VÀ GPS</div>
+        <div class="header-sub">Xác thực vị trí thực tế &amp; Định danh thiết bị</div>
+      </div>
+    </div>
+
+    <!-- Cụm nút bên phải: Làm mới + Đăng nhập -->
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <button class="btn btn-refresh-top" onclick="refreshActiveEvent()" title="Tải lại chương trình điểm danh">
+        <i class="fas fa-sync-alt"></i>
+        <span>Làm mới</span>
+      </button>
+
+      <button class="btn btn-lock-top" onclick="openAdminPage()" title="Cổng Quản trị viên">
+        <i class="fas fa-lock"></i>
+        <span>Đăng nhập</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bộ 3 Logo theo thứ tự: Đoàn - Khoa - Hội -->
+  <div class="org-branding">
+    <div class="logo-row">
+      <img src="https://lh3.googleusercontent.com/d/1MwYCHSnjLRJJXb3B15A99RMeVRevMBrk" alt="Logo Đoàn TNCS HCM">
+      <img src="https://lh3.googleusercontent.com/d/1WwszXbv3BdV1Rh1HznXIkg_WLz1k5n6z" alt="Logo Khoa QLĐĐ & BĐS">
+      <img src="https://lh3.googleusercontent.com/d/1LDp2Qz_uaG-JFwjt7XD8wFzAzidqhTrI" alt="Logo Hội Sinh viên">
+    </div>
+    <div class="org-line-1">TRƯỜNG ĐẠI HỌC NÔNG LÂM THÀNH PHỐ HỒ CHÍ MINH</div>
+    <div class="org-line-2">ĐOÀN - HỘI KHOA QUẢN LÝ ĐẤT ĐAI VÀ BẤT ĐỘNG SẢN</div>
+  </div>
+
+  <!-- Khung điểm danh trung tâm -->
+  <div class="checkin-container">
+    <div class="checkin-card">
+      <div class="text-center mb-3">
+        <h5 class="fw-bold text-dark mb-0"><i class="fas fa-map-marked-alt text-success me-1"></i> ĐIỂM DANH THAM GIA</h5>
+      </div>
+
+      <!-- Tên chương trình cố định -->
+      <div id="fixed-event-container" class="fixed-event-box">
+        <span class="event-badge"><i class="fas fa-broadcast-tower me-1"></i> Chương trình đang diễn ra</span>
+        <div class="event-name-fixed" id="fixed-event-name">
+          <i class="fas fa-spinner fa-spin me-1"></i> Đang tải thông tin chương trình...
+        </div>
+        <div class="event-radius-tag" id="fixed-event-meta"></div>
+      </div>
+
+      <!-- Nhập MSSV -->
+      <div class="mb-3">
+        <label class="step-label">Nhập Mã số sinh viên (MSSV)</label>
+        <div class="input-group input-group-lg">
+          <input type="text" id="input-mssv" class="form-control fs-6" placeholder="Nhập MSSV của bạn" onkeypress="if(event.key==='Enter') verifyMSSV()">
+          <button class="btn btn-dark fw-semibold fs-6 px-3" onclick="verifyMSSV()">KIỂM TRA</button>
+        </div>
+      </div>
+
+      <!-- Thông tin sinh viên -->
+      <div id="student-info-box" class="alert alert-light border small text-muted mb-3">
+        Nhập MSSV và bấm <b>KIỂM TRA</b> để xác nhận thông tin thiết bị.
+      </div>
+
+      <!-- Nút hành động -->
+      <div class="d-grid gap-2">
+        <button id="btn-register-device" class="btn btn-warning fw-bold btn-action d-none" onclick="registerDevice()">
+          <i class="fas fa-mobile-alt me-1"></i> Đăng ký & Khóa thiết bị này
+        </button>
+
+        <button id="btn-do-checkin" class="btn btn-success fw-bold btn-action d-none" onclick="performCheckIn()">
+          <i class="fas fa-check-circle me-1"></i> Xác nhận điểm danh GPS ngay
+        </button>
+      </div>
+
+      <!-- Thông báo liên hệ Admin qua Zalo khi cần đổi thiết bị -->
+      <div class="zalo-support-box">
+        <i class="fas fa-headset text-primary me-1"></i> Nếu có nhu cầu thay đổi đăng ký thiết bị điểm danh, hãy liên hệ Admin qua số điện thoại Zalo: 
+        <a href="https://zalo.me/0914065660" target="_blank" class="zalo-link">
+          <i class="fas fa-comment-dots me-1"></i>0914065660
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Lưu ý: Vui lòng bật <b>Định vị (GPS)</b> trên điện thoại cá nhân để điểm danh.
+  </div>
+
+  <script>
+    let currentStudent = null;
+    let activeEvent = null;
+
+    function showAlert(icon, title, text) {
+      Swal.fire({
+        icon: icon,
+        title: title,
+        text: text,
+        confirmButtonText: 'Đã hiểu',
+        confirmButtonColor: '#0f5132'
+      });
+    }
+
+    function getOrCreateDeviceKey() {
+      let deviceKey = localStorage.getItem('NLU_DEVICE_SECURE_KEY');
+      if (!deviceKey) {
+        const array = new Uint8Array(24);
+        window.crypto.getRandomValues(array);
+        deviceKey = 'DEV_' + Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('NLU_DEVICE_SECURE_KEY', deviceKey);
+      }
+      return deviceKey;
+    }
+
+    function loadActiveEvent(showToast = false) {
+      const box = document.getElementById('fixed-event-container');
+      const nameEl = document.getElementById('fixed-event-name');
+      const metaEl = document.getElementById('fixed-event-meta');
+
+      nameEl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Đang tải thông tin chương trình...';
+      metaEl.innerText = '';
+
+      google.script.run.withSuccessHandler(ev => {
+        if (ev && ev.found) {
+          activeEvent = ev;
+          box.style.background = 'linear-gradient(135deg, #ecfdf5, #d1fae5)';
+          box.style.borderColor = '#6ee7b7';
+          nameEl.style.color = '#064e3b';
+          nameEl.innerText = ev.tenSK;
+          let metaHtml = `<i class="fas fa-street-view me-1"></i> Phạm vi bán kính cho phép: <b>${ev.banKinh}m</b>`;
+          if (ev.timeRange) {
+            metaHtml += `<br><i class="far fa-clock me-1"></i> Thời gian: <b>${ev.timeRange}</b>`;
+          }
+          metaEl.innerHTML = metaHtml;
+        } else {
+          activeEvent = null;
+          box.style.background = '#fef2f2';
+          box.style.borderColor = '#fecaca';
+          nameEl.style.color = '#991b1b';
+          nameEl.innerText = 'Hiện chưa có chương trình nào mở điểm danh';
+          metaEl.innerText = 'Vui lòng quay lại khi Ban tổ chức mở cổng.';
+        }
+
+        if (showToast) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Đã làm mới dữ liệu chương trình!',
+            showConfirmButton: false,
+            timer: 1800
+          });
+        }
+      }).getCurrentActiveEvent();
+    }
+
+    function refreshActiveEvent() {
+      loadActiveEvent(true);
+      const mssv = document.getElementById('input-mssv').value.trim();
+      if (mssv) {
+        verifyMSSV();
+      }
+    }
+
+    window.onload = function() {
+      loadActiveEvent(false);
+    };
+
+    function openAdminPage() {
+      window.open('admin.html', '_blank');
+    }
+
+    function verifyMSSV() {
+      const mssv = document.getElementById('input-mssv').value.trim();
+      if (!mssv) {
+        return showAlert('warning', 'Thiếu thông tin', 'Vui lòng nhập MSSV của bạn!');
+      }
+      
+      const box = document.getElementById('student-info-box');
+      box.className = 'alert alert-info small mb-3';
+      box.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Đang kiểm tra dữ liệu sinh viên...';
+
+      google.script.run.withSuccessHandler(res => {
+        if (!res.found) {
+          box.className = 'alert alert-danger small mb-3';
+          box.innerHTML = '<i class="fas fa-times-circle me-1"></i> Không tìm thấy MSSV này trong danh sách!';
+          document.getElementById('btn-register-device').classList.add('d-none');
+          document.getElementById('btn-do-checkin').classList.add('d-none');
+          return showAlert('error', 'Không tìm thấy MSSV', 'Mã số sinh viên này chưa có trong danh sách tham gia.');
+        }
+
+        currentStudent = res;
+        const isReady = !!res.hasDevice;
+        const borderColor = isReady ? '#86efac' : '#fcd34d';
+        const headerBg = isReady ? '#ecfdf5' : '#fffbeb';
+        const headerText = isReady ? '#065f46' : '#92400e';
+        const statusIcon = isReady ? 'fa-check-circle text-success' : 'fa-exclamation-triangle text-warning';
+        const statusTitle = isReady ? 'Đã sẵn sàng điểm danh' : 'Chưa liên kết thiết bị';
+        const statusDesc = isReady
+          ? 'Thiết bị hợp lệ — bấm nút màu xanh bên dưới để điểm danh.'
+          : 'Hãy bấm nút màu vàng bên dưới để đăng ký và khóa máy này.';
+
+        box.className = 'mb-3';
+        box.style.cssText = '';
+        box.innerHTML = `
+          <div class="bg-white rounded-4 overflow-hidden shadow-sm" style="border: 1.5px solid ${borderColor};">
+            <div class="px-3 py-2 d-flex align-items-center gap-2" style="background: ${headerBg}; color: ${headerText}; border-bottom: 1px solid ${borderColor};">
+              <i class="fas ${statusIcon} fs-5"></i>
+              <div class="lh-sm">
+                <div class="fw-bold" style="font-size: 13px;">${statusTitle}</div>
+                <div style="font-size: 11px; opacity: 0.9;">${statusDesc}</div>
+              </div>
+            </div>
+
+            <div class="p-2">
+              <div class="row g-2">
+                <div class="col-7">
+                  <div class="p-2 rounded-3 h-100" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="text-muted fw-semibold" style="font-size: 10.5px; text-transform: uppercase;">
+                      <i class="fas fa-user text-primary me-1"></i>Sinh viên
+                    </div>
+                    <div class="fw-bold text-dark mt-1" style="font-size: 13.5px;">${res.hoTen}</div>
+                  </div>
+                </div>
+                <div class="col-5">
+                  <div class="p-2 rounded-3 h-100" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="text-muted fw-semibold" style="font-size: 10.5px; text-transform: uppercase;">
+                      <i class="fas fa-users text-info me-1"></i>Lớp
+                    </div>
+                    <div class="fw-bold text-dark mt-1" style="font-size: 13.5px;">${res.lop}</div>
+                  </div>
+                </div>
+                ${res.khoa ? `
+                <div class="col-12">
+                  <div class="p-2 rounded-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="text-muted fw-semibold" style="font-size: 10.5px; text-transform: uppercase;">
+                      <i class="fas fa-building-columns text-success me-1"></i>Khoa / Đơn vị
+                    </div>
+                    <div class="fw-bold text-dark mt-1" style="font-size: 13px;">${res.khoa}</div>
+                  </div>
+                </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (!isReady) {
+          document.getElementById('btn-register-device').classList.remove('d-none');
+          document.getElementById('btn-do-checkin').classList.add('d-none');
+        } else {
+          document.getElementById('btn-register-device').classList.add('d-none');
+          document.getElementById('btn-do-checkin').classList.remove('d-none');
+        }
+      }).checkStudentStatus(mssv);
+    }
+
+    function registerDevice() {
+      Swal.fire({
+        title: 'Xác nhận khóa thiết bị?',
+        html: `Bạn đang đăng ký chiếc điện thoại này cho MSSV <b>${currentStudent.mssv}</b> (${currentStudent.hoTen}).<br><small class="text-danger">Lưu ý: Sau khi khóa thiết bị này (thiết bị di động của bạn) thì những chương trình lần sau bạn cũng phải dùng thiết bị này để điểm danh, nếu muốn đổi thiết bị hãy liên hệ Admin qua Zalo <b>0914065660</b>.</small>`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#0f5132',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Đồng ý khóa máy này',
+        cancelButtonText: 'Hủy'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          Swal.fire({ title: 'Đang lưu thiết bị...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          const deviceKey = getOrCreateDeviceKey();
+          const deviceInfo = navigator.userAgent.slice(0, 60);
+
+          google.script.run.withSuccessHandler(res => {
+            if (res.success) {
+              showAlert('success', 'Đăng ký thành công!', res.message);
+              verifyMSSV();
+            } else {
+              showAlert('error', 'Không thể đăng ký', res.message);
+            }
+          }).saveDeviceCredential(currentStudent.mssv, deviceKey, deviceInfo);
+        }
+      });
+    }
+
+    function performCheckIn() {
+      if (!activeEvent || !activeEvent.found) {
+        return showAlert('error', 'Cổng điểm danh đang đóng', 'Hiện chưa có chương trình nào mở điểm danh.');
+      }
+
+      const currentDeviceKey = getOrCreateDeviceKey();
+
+      Swal.fire({
+        title: 'Đang xác thực GPS...',
+        text: 'Vui lòng giữ nguyên vị trí trong giây lát',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      navigator.geolocation.getCurrentPosition((pos) => {
+        google.script.run.withSuccessHandler(res => {
+          if (res.success) {
+            showAlert('success', 'Điểm danh thành công!', res.message);
+          } else {
+            showAlert('error', 'Điểm danh thất bại', res.message);
+          }
+        }).submitAttendance({
+          mssv: currentStudent.mssv,
+          maSK: activeEvent.maSK,
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          credentialId: currentDeviceKey
+        });
+      }, () => {
+        showAlert('error', 'Lỗi định vị GPS', 'Không thể lấy tọa độ vị trí. Hãy bật Định vị (Location) trên điện thoại và cho phép trình duyệt truy cập!');
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+    }
+  </script>
+</body>
+</html>
