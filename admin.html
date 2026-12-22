@@ -951,6 +951,48 @@
   </div>
 
   <script>
+    // Link Web App Google Apps Script (/exec)
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbygEGsgcQ6eJJc66WCteHZp_di9lImyrNM6O7vs1CjYALmcvgeb3B6Q6meMHalhDZ8/exec';
+
+    // Tự động chuyển google.script.run -> fetch() khi chạy trên GitHub / Netlify
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      function createGasRunner(successHandler, failureHandler) {
+        return new Proxy({}, {
+          get(_, prop) {
+            if (prop === 'withSuccessHandler') {
+              return (fn) => createGasRunner(fn, failureHandler);
+            }
+            if (prop === 'withFailureHandler') {
+              return (fn) => createGasRunner(successHandler, fn);
+            }
+            return function (...args) {
+              fetch(GAS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: prop, args: args })
+              })
+                .then(res => res.json())
+                .then(data => {
+                  if (typeof successHandler === 'function') successHandler(data);
+                })
+                .catch(err => {
+                  console.error('Lỗi gọi GAS API [' + prop + ']:', err);
+                  if (typeof failureHandler === 'function') failureHandler(err);
+                });
+            };
+          }
+        });
+      }
+
+      window.google = {
+        script: {
+          run: createGasRunner(null, null)
+        }
+      };
+    }
+  </script>
+
+  <script>
     let map, marker, circle;
     let allStudents = [];
     let allEvents = [];
