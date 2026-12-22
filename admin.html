@@ -10,35 +10,6 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    // Cầu nối gọi Google Apps Script API dạng JSON khi chạy trên Netlify
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbygEGsgcQ6eJJc66WCteHZp_di9lImyrNM6O7vs1CjYALmcvgeb3B6Q6meMHalhDZ8/exec';
-
-    function createGasRunner(successHandler, failureHandler) {
-      return new Proxy({}, {
-        get(_, prop) {
-          if (prop === 'withSuccessHandler') return (fn) => createGasRunner(fn, failureHandler);
-          if (prop === 'withFailureHandler') return (fn) => createGasRunner(successHandler, fn);
-          return (...args) => {
-            const url = `${GAS_API_URL}?action=${encodeURIComponent(prop)}&args=${encodeURIComponent(JSON.stringify(args))}`;
-            fetch(url, { method: 'GET', redirect: 'follow' })
-              .then(res => res.json())
-              .then(data => {
-                if (typeof successHandler === 'function') successHandler(data);
-              })
-              .catch(err => {
-                console.error('Lỗi gọi GAS API:', prop, err);
-                if (typeof failureHandler === 'function') failureHandler(err);
-              });
-          };
-        }
-      });
-    }
-
-    window.google = window.google || {};
-    window.google.script = window.google.script || {};
-    window.google.script.run = createGasRunner(null, null);
-  </script>
   <style>
     body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
     .top-nav { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 10px 24px 10px 36px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
@@ -48,6 +19,9 @@
     #admin-map { height: 400px; width: 100%; border-radius: 14px; border: 2px solid #cbd5e1; z-index: 1; background: #e2e8f0; }
     .swal2-popup { border-radius: 20px !important; font-family: 'Segoe UI', sans-serif !important; }
 
+    /* ==============================================================
+       BO TRÒN GÓC MỀM MẠI CHO CÁC CHI TIẾT GIAO DIỆN (PILL & ROUNDED)
+       ============================================================== */
     .form-control, .form-select {
       border-radius: 12px !important;
       padding-left: 12px;
@@ -85,6 +59,7 @@
       color: #1e40af;
     }
 
+    /* Pill hiển thị Email đã đăng nhập & Nút Đăng xuất */
     .admin-user-pill {
       display: inline-flex;
       align-items: center;
@@ -128,6 +103,7 @@
       transform: scale(1.12);
     }
 
+    /* Bo tròn bảng dữ liệu, huy hiệu & thông báo */
     .table-responsive {
       border-radius: 14px;
       overflow-x: auto;
@@ -146,6 +122,9 @@
       border-radius: 12px !important;
     }
 
+    /* ==============================================================
+       4 THẺ THỐNG KÊ GRADIENT KÈM ICON & NHÃN MÔ TẢ
+       ============================================================== */
     .stat-card-modern {
       border-radius: 18px;
       padding: 18px 20px;
@@ -194,6 +173,9 @@
       margin-left: 12px;
     }
 
+    /* ==============================================================
+       MÀN HÌNH ĐĂNG NHẬP TRỰC TIẾP (EMAIL & MẬT KHẨU)
+       ============================================================== */
     .login-overlay {
       position: fixed;
       inset: 0;
@@ -213,6 +195,9 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
 
+    /* ==============================================================
+       THANH MENU BÊN TRÁI (AUTO-HIDE SIDEBAR - MỖI MỤC 1 MÀU ĐẸP)
+       ============================================================== */
     .hover-sidebar-zone {
       position: fixed;
       top: 0;
@@ -322,6 +307,7 @@
       flex-shrink: 0;
     }
 
+    /* Màu sắc riêng biệt từng ô danh mục */
     .nav-color-1 { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
     .nav-color-2 { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
     .nav-color-3 { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
@@ -384,6 +370,7 @@
   </style>
 </head>
 <body>
+<!-- Nút thông tin tác giả góc dưới bên trái -->
   <button type="button" class="author-info-btn" onclick="showAuthorInfo()" title="Thông tin tác giả">
     <i class="fas fa-info"></i>
   </button>
@@ -406,7 +393,9 @@
     }
   </script>
 
-  <!-- MÀN HÌNH ĐĂNG NHẬP TRỰC TIẾP (CÓ GHI NHỚ ĐĂNG NHẬP) -->
+  <!-- ==============================================================
+       MÀN HÌNH ĐĂNG NHẬP TRỰC TIẾP (CÓ GHI NHỚ ĐĂNG NHẬP)
+       ============================================================== -->
   <div id="login-screen" class="login-overlay">
     <div class="login-portal-card">
       <div class="text-center mb-4">
@@ -443,7 +432,7 @@
     </div>
   </div>
 
-  <!-- THANH MENU BÊN TRÁI -->
+  <!-- THANH MENU BÊN TRÁI (TỰ ẨN, RÊ CHUỘT VÀO MỚI HIỆN - MỖI Ô 1 MÀU + ICON) -->
   <div class="hover-sidebar-zone" title="Đưa chuột vào đây để mở Menu Quản trị">
     <div class="sidebar-edge-handle">
       <i class="fas fa-chevron-right"></i>
@@ -478,6 +467,7 @@
         <span>Thống kê</span>
       </button>
 
+      <!-- MỤC 6: CHỈ HIỆN KHI ĐĂNG NHẬP BẰNG TÀI KHOẢN P0 -->
       <button type="button" class="sidebar-nav-btn nav-color-6 d-none" id="nav-btn-admins" onclick="switchAdminSection('tab-admin-roles', this)">
         <span class="nav-icon-badge"><i class="fas fa-user-shield"></i></span>
         <span>Quản trị viên & Cấp quyền</span>
@@ -506,6 +496,7 @@
         <i class="fas fa-sync-alt"></i> Làm mới
       </button>
 
+      <!-- Pill hiển thị Email đã đăng nhập, Đổi mật khẩu (P1) & Nút Đăng xuất -->
       <div class="admin-user-pill" id="admin-account-pill">
         <span class="g-icon"><i class="fab fa-google"></i></span>
         <span id="logged-email-display">admin@hcmuaf.edu.vn (P1)</span>
@@ -519,6 +510,7 @@
         </button>
       </div>
 
+      <!-- Nút Xóa sạch dữ liệu ngoài cùng bên phải (chỉ hiện khi tài khoản là P0) -->
       <button type="button" class="btn btn-danger btn-pill-soft d-none" id="btn-clear-all-data" onclick="clearAllSheetData()">
         <i class="fas fa-trash-alt"></i> Xóa sạch dữ liệu
       </button>
@@ -724,8 +716,7 @@
                   </thead>
                   <tbody id="admin-student-table" class="text-center"></tbody>
                 </table>
-              </div>
-              <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
                 <span class="small text-muted fw-semibold" id="sv-page-info">Hiển thị 0 / 0 sinh viên</span>
                 <div class="btn-group btn-group-sm">
                   <button type="button" class="btn btn-outline-secondary" id="sv-prev-btn" onclick="changeStudentPage(-1)">
@@ -736,6 +727,7 @@
                     Sau <i class="fas fa-chevron-right"></i>
                   </button>
                 </div>
+              </div>
               </div>
             </div>
           </div>
@@ -795,7 +787,7 @@
             </div>
           </div>
 
-          <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+          <div class="table-responsive" style="max-height: 500px;overflow-y: auto;">
             <table class="table table-sm table-bordered table-hover small align-middle text-center">
               <thead class="table-light sticky-top text-center">
                 <tr>
@@ -808,10 +800,11 @@
                   <th>Khoảng cách GPS</th>
                   <th>Trạng thái</th>
                   <th>Lý do</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody id="filtered-attendance-table">
-                <tr><td colspan="9" class="text-center text-muted py-4">Vui lòng chọn chương trình ở ô phía trên để xem danh sách.</td></tr>
+                <tr><td colspan="10" class="text-center text-muted py-4">Vui lòng chọn chương trình ở ô phía trên để xem danh sách.</td></tr>
               </tbody>
             </table>
           </div>
@@ -980,7 +973,19 @@
     google.script.run.withSuccessHandler(url => { webAppBaseUrl = url; }).getWebAppUrl();
 
     function goToStudentPage() {
-      window.open('index.html', '_blank');
+      const isGas = location.hostname.includes('googleusercontent.com') || location.hostname.includes('script.google.com');
+      if (isGas) {
+        if (webAppBaseUrl) {
+          window.open(webAppBaseUrl + '?page=student', '_blank');
+        } else {
+          google.script.run.withSuccessHandler(url => {
+            webAppBaseUrl = url;
+            window.open(url + '?page=student', '_blank');
+          }).getWebAppUrl();
+        }
+      } else {
+        window.open('index.html', '_blank');
+      }
     }
 
     // ==============================================================
@@ -1039,6 +1044,7 @@
 
       const clearBtn = document.getElementById('btn-clear-all-data');
       const navAdminRolesBtn = document.getElementById('nav-btn-admins');
+
       const p1PassBtn = document.getElementById('btn-p1-change-pass');
       const p1PassDiv = document.getElementById('p1-pass-divider');
 
@@ -1345,6 +1351,9 @@
       });
     }
 
+    // ==============================================================
+    // KIỂM TRA QUYỀN SỬA / XÓA SỰ KIỆN CHO P0 VÀ P1
+    // ==============================================================
     function canEditEvent(ev) {
       if (currentAdminRole === 'P0') return true;
       const creatorStr = String(ev.nguoiTao || '').trim().toUpperCase();
@@ -1355,6 +1364,9 @@
       return currentAdminRole === 'P0';
     }
 
+    // ==============================================================
+    // CHUYỂN TAB QUẢN TRỊ AN TOÀN (KHÔNG GÂY RELOAD TRANG)
+    // ==============================================================
     function switchAdminSection(targetPaneId, btnElement) {
       if (targetPaneId === 'tab-admin-roles' && currentAdminRole !== 'P0') {
         return toast('error', 'Từ chối truy cập', 'Chỉ tài khoản P0 mới được phép truy cập mục Quản trị viên & Cấp quyền!');
@@ -1625,7 +1637,7 @@
       if (!selectedMaSK) {
         successBadge.innerText = 'Thành công: 0';
         failBadge.innerText = 'Thất bại: 0';
-        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Vui lòng chọn chương trình ở ô phía trên để xem danh sách.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">Vui lòng chọn chương trình ở ô phía trên để xem danh sách.</td></tr>';
         return;
       }
 
@@ -1647,9 +1659,11 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Không có dữ liệu phù hợp với bộ lọc hiện tại.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">Không có dữ liệu phù hợp với bộ lọc hiện tại.</td></tr>';
         return;
       }
+
+      const allowDelete = canDeleteAny();
 
       tbody.innerHTML = filtered.map((l, idx) => {
         const isOk = l.trangThai === 'Thành công';
@@ -1663,6 +1677,14 @@
           ? `<span class="text-success fw-semibold">${l.lyDo || 'Hợp lệ'}</span>` 
           : `<span class="text-danger fw-semibold">${l.lyDo || ''}</span>`;
 
+        const actionHtml = allowDelete
+          ? `<button type="button" class="btn btn-outline-danger btn-sm py-1 px-2"
+                onclick="deleteAttendanceLog('${l.maSK}', '${l.mssv}', '${String(l.hoTen || '').replace(/'/g, "\\'")}', '${l.time}')"
+                title="Xóa lượt điểm danh">
+                <i class="fas fa-trash"></i>
+              </button>`
+          : `<span class="badge bg-light text-muted border"><i class="fas fa-lock me-1"></i>Chỉ xem</span>`;
+
         return `
           <tr>
             <td>${idx + 1}</td>
@@ -1674,9 +1696,38 @@
             <td>${distBadge}</td>
             <td>${statusBadge}</td>
             <td>${reasonHtml}</td>
+            <td>${actionHtml}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    function deleteAttendanceLog(maSK, mssv, hoTen, timeStr) {
+      if (!canDeleteAny()) {
+        return toast('error', 'Từ chối thao tác', 'Tài khoản P1 không có quyền xóa dữ liệu điểm danh!');
+      }
+
+      Swal.fire({
+        title: 'Xóa lượt điểm danh?',
+        html: `Bạn chắc chắn muốn xóa lượt điểm danh của:<br><b>${hoTen} (${mssv})</b><br><small class="text-muted">Thời gian: ${timeStr}</small>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Xóa ngay',
+        cancelButtonText: 'Hủy'
+      }).then(r => {
+        if (r.isConfirmed) {
+          Swal.fire({ title: 'Đang xóa dữ liệu...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          google.script.run.withSuccessHandler(res => {
+            if (res && res.success) {
+              toast('success', 'Đã xóa', res.message);
+              loadAdminData();
+            } else {
+              toast('error', 'Không thể xóa', res ? res.message : 'Lỗi kết nối máy chủ.');
+            }
+          }).adminDeleteAttendanceLog(maSK, mssv, timeStr, currentAdminRole);
+        }
+      });
     }
 
     function renderStatisticsCharts() {
@@ -1828,6 +1879,9 @@
       }
     }
 
+    // ==============================================================
+    // XUẤT BÁO CÁO WORD (.DOC) CHUẨN THỂ THỨC VĂN BẢN ĐOÀN TNCS HCM
+    // ==============================================================
     function exportStatisticsWordReport() {
       const statsSelectEl = document.getElementById('stats-event-select');
       const selectedMaSK = statsSelectEl ? statsSelectEl.value : 'ALL';
@@ -2002,6 +2056,7 @@
         </head>
         <body>
           <div class="Section1">
+            <!-- PHẦN 1: TÊN CƠ QUAN CHỦ QUẢN & QUỐC HIỆU ĐOÀN -->
             <table class="header-table">
               <tr>
                 <td style="width: 48%; text-align: center; font-size: 14pt; line-height: 1.25;">
@@ -2023,6 +2078,7 @@
               </tr>
             </table>
 
+            <!-- PHẦN 2: TÊN LOẠI VÀ TRÍCH YẾU NỘI DUNG VĂN BẢN -->
             <div style="text-align: center; margin-top: 16pt; margin-bottom: 12pt;">
               <div style="font-size: 16pt; font-weight: bold; letter-spacing: 0.5pt;">BÁO CÁO</div>
               <div style="font-size: 14pt; font-weight: bold; margin-top: 2pt;">
@@ -2030,6 +2086,7 @@
               </div>
             </div>
 
+            <!-- PHẦN 3: CĂN CỨ VÀ MỞ ĐẦU -->
             <p class="body-para" style="font-style: italic;">
               Căn cứ kế hoạch tổ chức chương trình ${tenChuongTrinh} của Ban Chấp hành Đoàn khoa;
             </p>
@@ -2040,12 +2097,14 @@
               Ban Chấp hành Đoàn khoa Quản lý đất đai và Bất động sản báo cáo kết quả sinh viên tham gia chương trình như sau:
             </p>
 
+            <!-- MỤC I -->
             <p class="section-heading">I. THÔNG TIN CHƯƠNG TRÌNH</p>
             <p class="body-para">- Tên chương trình: ${tenChuongTrinh}.</p>
             <p class="body-para">- Thời gian tổ chức: ${thoiGianToChuc}.</p>
             <p class="body-para">- Đơn vị tổ chức: ${donViToChuc}.</p>
             <p class="body-para">- Thời điểm chốt dữ liệu: ${thoiDiemChot}.</p>
 
+            <!-- MỤC II -->
             <p class="section-heading">II. KẾT QUẢ THAM GIA</p>
             <p class="sub-heading">1. Tổng hợp kết quả toàn khoa</p>
             <table class="data-table">
@@ -2087,12 +2146,14 @@
               </tbody>
             </table>
 
+            <!-- MỤC III -->
             <p class="section-heading">III. KẾT LUẬN</p>
             <p class="body-para">
               Trên đây là báo cáo kết quả sinh viên tham gia chương trình ${tenChuongTrinh} của Đoàn khoa Quản lý đất đai và Bất động sản, được tổng hợp từ dữ liệu điểm danh trên hệ thống tại thời điểm ${thoiDiemChot}. Kính báo cáo Chi bộ - Ban Chủ nhiệm Khoa và Thầy/Cô cố vấn học tập sinh viên theo dõi, nắm tình hình.
             </p>
             <p class="body-para">Trân trọng./.</p>
 
+            <!-- PHẦN 4: NƠI NHẬN & CHỮ KÝ -->
             <table class="header-table" style="margin-top: 3pt;">
               <tr>
                 <td style="width: 50%; text-align: left; font-size: 11pt; line-height: 1.15;">
@@ -2239,7 +2300,7 @@
 
     let filteredStudents = [];
     let svCurrentPage = 1;
-    const SV_PAGE_SIZE = 50;
+    const SV_PAGE_SIZE = 50; // Mỗi trang chỉ render 50 dòng để không đứng máy
     let searchTimer = null;
 
     function renderStudents(list, resetPage = true) {
@@ -2336,6 +2397,9 @@
       });
     }
 
+    // ==============================================================
+    // XÓA SẠCH DỮ LIỆU (2 BƯỚC: CẢNH BÁO + BẮT BUỘC NHẬP MẬT KHẨU P0)
+    // ==============================================================
     function clearAllSheetData() {
       if (!canDeleteAny()) {
         return toast('error', 'Từ chối thao tác', 'Tài khoản P1 không có quyền xóa bất kỳ nội dung gì!');
@@ -2378,4 +2442,4 @@
     }
   </script>
 </body>
-</html>s
+</html>
